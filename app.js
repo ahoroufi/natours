@@ -15,6 +15,7 @@ if (process.env.NODE_ENV === 'development') {
 }
 
 app.use(express.json());
+// Serve public files at the site root, e.g. public/css/style.css at /css/style.css.
 app.use(express.static(`${__dirname}/public`));
 
 app.use((req, res, next) => {
