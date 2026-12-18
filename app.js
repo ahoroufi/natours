@@ -5,6 +5,7 @@ const tourRouter = require('./routes/tourRoutes');
 const userRouter = require('./routes/userRoutes');
 
 const app = express();
+app.set('query parser', 'extended');
 
 // 1) MIDDLEWARES
 // Environment variables are global variables that are used to define the environment

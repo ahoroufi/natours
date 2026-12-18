@@ -23,31 +23,34 @@ async function readTour(client, id) {
 }
 
 exports.findAll = async (queryObj, sort, fields, limit, skip) => {
-  const operatorMap = {
-    $gte: '>=',
-    $gt: '>',
-    $lte: '<=',
-    $lt: '<'
+  const rangeMap = {
+    minDuration: { column: 'duration', operator: '>=' },
+    maxDuration: { column: 'duration', operator: '<=' },
+    minPrice: { column: 'price', operator: '>=' },
+    maxPrice: { column: 'price', operator: '<=' }
   };
 
   const filters = [];
   const values = [];
-  //duration: { gt: '5' },  difficulty: 'easy',  sort: [ 'price', 'duration' ]
+
   Object.keys(queryObj).forEach(key => {
     const value = queryObj[key];
-    const column = fieldMap[key];
 
-    if (!column) return;
+    // Range filtering
+    if (Object.hasOwn(rangeMap, key)) {
+      const { column, operator } = rangeMap[key];
 
-    if (typeof value === 'object' && value !== null) {
-      Object.keys(value).forEach(operator => {
-        if (!operatorMap[operator]) return;
-
-        values.push(value[operator]);
-        filters.push(`${column} ${operatorMap[operator]} $${values.length}`);
-      });
-    } else {
       values.push(value);
+
+      filters.push(`${column} ${operator} $${values.length}`);
+    }
+
+    // Equality filtering
+    else if (Object.hasOwn(fieldMap, key)) {
+      const column = fieldMap[key];
+
+      values.push(value);
+
       filters.push(`${column} = $${values.length}`);
     }
   });
