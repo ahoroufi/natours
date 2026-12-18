@@ -3,7 +3,14 @@ const Departure = require('../models/departureModel');
 const pool = require('../database');
 const APIFeatures = require('../utils/apiFeatures');
 
-// Assemble the API response after each model has read its own table.
+// Add startDates to the existing tour objects for the API response:
+// 1. Fetch departure rows for all supplied tour IDs in one query.
+// 2. Create a Map with each tour ID as a key and its own empty dates array as the value.
+//    This intermediate lookup avoids searching all departures again for every tour.
+// 3. Group departure dates by tour ID, appending each date as an ISO string to its array.
+// 4. Remove the old start_dates property and attach the matching array as startDates.
+//    This modifies the existing objects inside tours, so no return is needed.
+//    Only the response objects change; the database is not modified.
 async function addStartDates(tours, client) {
   const departures = await Departure.findByTourIds(tours.map(tour => tour.id), client);
   const datesByTour = new Map(tours.map(tour => [tour.id, []]));
@@ -24,7 +31,7 @@ exports.aliasTopTours = (req, res, next) => {
 };
 
 exports.getAllTours = async (req, res) => {
-  //api/v1/tours?duration[gt]=5&difficulty=easy&sort=price&sort=duration
+  // Example: /api/v1/tours?duration[gt]=5&difficulty=easy&sort=price&sort=duration
   // duration: { gt: '5' },  difficulty: 'easy',  sort: [ 'price', 'duration' ]
 
   try {
@@ -37,6 +44,8 @@ exports.getAllTours = async (req, res) => {
 
     // EXECUTE QUERY
     const tours = await features.execute();
+    // Example: /api/v1/tours?fields=name,price,startDates
+
     const selected = req.query.fields
       ? req.query.fields.split(',').filter(field => field === 'startDates' || Tour.fieldMap[field])
       : [];
@@ -153,7 +162,7 @@ exports.createTour = async (req, res) => {
 
     const { startDates = [], ...tourData } = req.body;
     const newTour = await Tour.create(tourData, client);
-    await Departure.replaceByTourId(newTour.id, startDates, client);
+    await Departure.updateStartDates(newTour.id, startDates, client);
     await addStartDates([newTour], client);
 
     await client.query('COMMIT');
@@ -195,7 +204,7 @@ exports.updateTour = async (req, res) => {
     }
 
     if (Object.prototype.hasOwnProperty.call(req.body, 'startDates')) {
-      await Departure.replaceByTourId(tour.id, startDates, client);
+      await Departure.updateStartDates(tour.id, startDates, client);
     }
 
     await addStartDates([tour], client);

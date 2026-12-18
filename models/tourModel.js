@@ -1,19 +1,19 @@
 const pool = require('../database');
 
 const fieldMap = {
-    id: 'id',
-    name: 'name',
-    duration: 'duration',
-    maxGroupSize: 'max_group_size',
-    difficulty: 'difficulty',
-    ratingsAverage: 'ratings_average',
-    ratingsQuantity: 'ratings_quantity',
-    price: 'price',
-    summary: 'summary',
-    description: 'description',
-    imageCover: 'image_cover',
-    images: 'images'
-  };
+  id: 'id',
+  name: 'name',
+  duration: 'duration',
+  maxGroupSize: 'max_group_size',
+  difficulty: 'difficulty',
+  ratingsAverage: 'ratings_average',
+  ratingsQuantity: 'ratings_quantity',
+  price: 'price',
+  summary: 'summary',
+  description: 'description',
+  imageCover: 'image_cover',
+  images: 'images'
+};
 
 exports.fieldMap = fieldMap;
 
@@ -23,8 +23,6 @@ async function readTour(client, id) {
 }
 
 exports.findAll = async (queryObj, sort, fields, limit, skip) => {
-
-
   const operatorMap = {
     $gte: '>=',
     $gt: '>',
@@ -56,7 +54,9 @@ exports.findAll = async (queryObj, sort, fields, limit, skip) => {
 
   // startDates belongs to departures; all other fields belong to tours.
   const requestedFields = fields
-    ? fields.split(',').filter(field => field === 'startDates' || fieldMap[field])
+    ? fields
+        .split(',')
+        .filter(field => field === 'startDates' || fieldMap[field])
     : [];
   const limited = requestedFields.length > 0;
   const columns = requestedFields
@@ -141,7 +141,7 @@ exports.create = async (tour, client = pool) => {
       summary, description, image_cover, images
     )
     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-    RETURNING *`,
+    RETURNING *`, // Return all columns of the inserted row.
     [
       tour.name,
       tour.duration,
@@ -161,8 +161,11 @@ exports.create = async (tour, client = pool) => {
 };
 
 exports.update = async (id, tour, client = pool) => {
+  // "FOR UPDATE" locks this tour until COMMIT or ROLLBACK, so concurrent updates
+  // to the same tour wait while we update its details and departure dates.
   const existing = await client.query(
-    'SELECT id FROM tours WHERE id = $1 FOR UPDATE', [id]
+    'SELECT id FROM tours WHERE id = $1 FOR UPDATE',
+    [id]
   );
   if (!existing.rows[0]) return undefined;
   const fieldMap = {
@@ -180,7 +183,7 @@ exports.update = async (id, tour, client = pool) => {
   };
 
   const fields = Object.keys(tour);
-  if (fields.some(field => !Object.prototype.hasOwnProperty.call(fieldMap, field))) {
+  if (fields.some(field => !Object.hasOwn(fieldMap, field))) {
     throw new Error('Unknown tour field');
   }
 

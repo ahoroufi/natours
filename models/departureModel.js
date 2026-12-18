@@ -15,7 +15,7 @@ exports.findByTourId = async (id, client = pool) =>
   exports.findByTourIds([id], client);
 
 // The caller supplies the transaction shared with the tour update.
-exports.replaceByTourId = async (id, dates, client) => {
+exports.updateStartDates = async (id, dates, client) => {
   if (!Array.isArray(dates)) throw new Error('startDates must be an array');
   await client.query('DELETE FROM tour_departures WHERE tour_id = $1', [id]);
   for (const date of dates) {
